@@ -1,0 +1,41 @@
+# Pubblica il sito su GitHub Pages copiandolo dal repository privato.
+# Gira da sola ogni 15 minuti (e si può avviare a mano da "Actions").
+name: Pubblica il sito
+ 
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+ 
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+ 
+concurrency:
+  group: pages
+  cancel-in-progress: true
+ 
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Prendi il sito dal repository privato
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ secrets.SORGENTE }}
+          token: ${{ secrets.CHIAVE }}
+          ref: main
+          path: sito
+      - name: Togli i file che non servono al sito
+        run: rm -rf sito/.git sito/tools sito/README.md sito/netlify.toml && touch sito/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sito
+      - id: deployment
+        uses: actions/deploy-pages@v4
+ 
